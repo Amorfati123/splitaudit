@@ -42,8 +42,10 @@ an individual is officially representing the community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainer. All complaints will be reviewed and
-investigated promptly and fairly.
+reported privately to the project maintainer, Shikhar Shukla, using the email
+address on the Amorfati123 GitHub profile. All complaints will be reviewed and
+investigated promptly and fairly, and the privacy of the person reporting will
+be respected.
 
 ## Attribution
 

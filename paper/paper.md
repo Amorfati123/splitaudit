@@ -1,5 +1,5 @@
 ---
-title: 'splitsmith: A Python package for ML dataset splitting with built-in leakage detection'
+title: 'splitaudit: A Python package for ML dataset splitting with built-in leakage detection'
 tags:
   - Python
   - machine learning
@@ -12,7 +12,7 @@ authors:
     corresponding: true
     affiliation: 1
 affiliations:
-  - name: Independent Researcher, USA
+  - name: College of Pharmacy, University of Kentucky, Lexington, Kentucky, United States
     index: 1
 date: 4 March 2026
 bibliography: paper.bib
@@ -20,7 +20,7 @@ bibliography: paper.bib
 
 # Summary
 
-`splitsmith` is a Python library that combines dataset splitting and leakage
+`splitaudit` is a Python library that combines dataset splitting and leakage
 auditing into a single workflow for machine learning practitioners. It provides
 train/validation/test splitting and k-fold cross-validation with four
 strategies - random, group-aware, time-aware, and combined group-time, while
@@ -53,7 +53,7 @@ splitting logic. If a user passes incorrect group labels or has duplicate rows,
 the leakage goes undetected. Similarly, Pandas [@mckinney2010data] offers no
 built-in splitting utilities at all.
 
-`splitsmith` addresses this gap by coupling splitting with post-hoc auditing.
+`splitaudit` addresses this gap by coupling splitting with post-hoc auditing.
 After every split, users can run an audit that checks for four categories of
 leakage and returns a structured report. This "split-then-verify" workflow
 catches errors that splitting logic alone cannot prevent, such as duplicate
@@ -83,22 +83,22 @@ temporal leakage patterns. `great_expectations` [@greatexpectations2019]
 validates data quality through assertions but does not address split-level
 concerns.
 
-`splitsmith` was built as a standalone package rather than a contribution to
+`splitaudit` was built as a standalone package rather than a contribution to
 scikit-learn for three reasons. First, the audit system requires structured
 report objects (`LeakageReport`, `Finding`) with severity levels and evidence
 payloads, a pattern that does not fit scikit-learn's estimator/transformer API.
-Second, `splitsmith` intentionally couples splitting with auditing in a single
+Second, `splitaudit` intentionally couples splitting with auditing in a single
 workflow, which is a design philosophy that differs from scikit-learn's modular
 separation of concerns. Third, the export and CLI features (JSON/HTML reports,
 CI exit codes) serve a production-engineering use case that extends beyond
 scikit-learn's scope as a modeling library. The unique contribution of
-`splitsmith` is not any individual splitting algorithm, but the integration of
+`splitaudit` is not any individual splitting algorithm, but the integration of
 splitting, auditing, reporting, and CI tooling into a unified, lightweight
 package.
 
 # Software design
 
-`splitsmith` is organized around four core modules: `split`, `cv`, `audit`,
+`splitaudit` is organized around four core modules: `split`, `cv`, `audit`,
 and `export`/`report`. The central design decision was to separate the *result*
 of a split from the *evaluation* of that split, connected through shared data
 structures.
@@ -146,7 +146,7 @@ require only a function appending `Finding` objects to a `LeakageReport`.
 
 # Research impact statement
 
-`splitsmith` is a newly released package and does not yet have citations in
+`splitaudit` is a newly released package and does not yet have citations in
 peer-reviewed literature. To demonstrate its utility and correctness, the
 package includes 136 automated tests covering all splitting strategies, audit
 checks, export formats, and CLI behavior, verified across Python 3.10-3.13 on
@@ -157,7 +157,7 @@ benchmark demonstrating leakage detection on synthetic data with known
 ground-truth leakage patterns. In the included demonstration notebook, a random
 split of a 500-row dataset with 50 users produces group leakage across all
 three split pairs (40 users in train∩val, 33 in train∩test, 27 in val∩test),
-which `splitsmith` detects automatically. Switching to `strategy="group"`
+which `splitaudit` detects automatically. Switching to `strategy="group"`
 eliminates all leakage, confirmed by the audit returning zero errors. This
 mirrors real-world scenarios documented by @kapoor2023leakage, who found that
 data leakage affected the conclusions of 329 papers across 17 scientific
@@ -174,6 +174,6 @@ Claude (Anthropic) was used as a frequent support tool during this project. The 
 # Acknowledgements
 
 The author thanks the developers of NumPy, Pandas, and scikit-learn for the
-foundational tools upon which `splitsmith` builds.
+foundational tools upon which `splitaudit` builds.
 
 # References
