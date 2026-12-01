@@ -4,12 +4,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith.compat import (
-    SplitsmithKFold,
-    SplitsmithStratifiedKFold,
-    SplitsmithGroupKFold,
-    SplitsmithTimeSeriesSplit,
-    SplitsmithGroupTimeSeriesSplit,
+from splitaudit.compat import (
+    SplitAuditKFold,
+    SplitAuditStratifiedKFold,
+    SplitAuditGroupKFold,
+    SplitAuditTimeSeriesSplit,
+    SplitAuditGroupTimeSeriesSplit,
 )
 
 
@@ -43,26 +43,26 @@ def _group_time_df(n_groups=15, rows_per=5):
     return pd.DataFrame(rows)
 
 
-class TestSplitsmithKFold:
+class TestSplitAuditKFold:
     def test_yields_correct_number_of_folds(self):
         X = _simple_df()
-        splitter = SplitsmithKFold(n_splits=5, seed=42)
+        splitter = SplitAuditKFold(n_splits=5, seed=42)
         folds = list(splitter.split(X))
         assert len(folds) == 5
 
     def test_get_n_splits(self):
-        splitter = SplitsmithKFold(n_splits=3)
+        splitter = SplitAuditKFold(n_splits=3)
         assert splitter.get_n_splits() == 3
 
     def test_no_overlap_between_train_val(self):
         X = _simple_df()
-        splitter = SplitsmithKFold(n_splits=5)
+        splitter = SplitAuditKFold(n_splits=5)
         for train_idx, val_idx in splitter.split(X):
             assert set(train_idx).isdisjoint(set(val_idx))
 
     def test_all_indices_covered(self):
         X = _simple_df(50)
-        splitter = SplitsmithKFold(n_splits=5)
+        splitter = SplitAuditKFold(n_splits=5)
         all_val = set()
         for _, val_idx in splitter.split(X):
             all_val.update(val_idx)
@@ -70,22 +70,22 @@ class TestSplitsmithKFold:
 
     def test_works_with_numpy_array(self):
         X = np.random.default_rng(0).normal(size=(50, 3))
-        splitter = SplitsmithKFold(n_splits=3)
+        splitter = SplitAuditKFold(n_splits=3)
         folds = list(splitter.split(X))
         assert len(folds) == 3
 
 
-class TestSplitsmithStratifiedKFold:
+class TestSplitAuditStratifiedKFold:
     def test_yields_correct_folds(self):
         X = _simple_df()
         y = X["target"].values
-        splitter = SplitsmithStratifiedKFold(n_splits=5)
+        splitter = SplitAuditStratifiedKFold(n_splits=5)
         folds = list(splitter.split(X, y=y))
         assert len(folds) == 5
 
     def test_requires_y(self):
         X = _simple_df()
-        splitter = SplitsmithStratifiedKFold(n_splits=5)
+        splitter = SplitAuditStratifiedKFold(n_splits=5)
         with pytest.raises(ValueError, match="y is required"):
             list(splitter.split(X))
 
@@ -93,46 +93,46 @@ class TestSplitsmithStratifiedKFold:
         df = _simple_df(100)
         y = df["target"].values
         overall_pct = np.mean(y)
-        splitter = SplitsmithStratifiedKFold(n_splits=5)
+        splitter = SplitAuditStratifiedKFold(n_splits=5)
         for train_idx, val_idx in splitter.split(df, y=y):
             val_pct = np.mean(y[val_idx])
             assert abs(val_pct - overall_pct) < 0.15
 
 
-class TestSplitsmithGroupKFold:
+class TestSplitAuditGroupKFold:
     def test_yields_correct_folds(self):
         df = _group_time_df()
         groups = df["group_id"].values
-        splitter = SplitsmithGroupKFold(n_splits=5)
+        splitter = SplitAuditGroupKFold(n_splits=5)
         folds = list(splitter.split(df, groups=groups))
         assert len(folds) == 5
 
     def test_requires_groups(self):
         df = _simple_df()
-        splitter = SplitsmithGroupKFold(n_splits=5)
+        splitter = SplitAuditGroupKFold(n_splits=5)
         with pytest.raises(ValueError, match="groups is required"):
             list(splitter.split(df))
 
     def test_groups_are_exclusive(self):
         df = _group_time_df()
         groups = df["group_id"].values
-        splitter = SplitsmithGroupKFold(n_splits=5)
+        splitter = SplitAuditGroupKFold(n_splits=5)
         for train_idx, val_idx in splitter.split(df, groups=groups):
             train_groups = set(groups[train_idx])
             val_groups = set(groups[val_idx])
             assert train_groups.isdisjoint(val_groups)
 
 
-class TestSplitsmithTimeSeriesSplit:
+class TestSplitAuditTimeSeriesSplit:
     def test_yields_correct_folds(self):
         df = _time_df()
-        splitter = SplitsmithTimeSeriesSplit(n_splits=4, time_col="timestamp")
+        splitter = SplitAuditTimeSeriesSplit(n_splits=4, time_col="timestamp")
         folds = list(splitter.split(df))
         assert len(folds) == 4
 
     def test_train_grows_each_fold(self):
         df = _time_df()
-        splitter = SplitsmithTimeSeriesSplit(n_splits=4, time_col="timestamp")
+        splitter = SplitAuditTimeSeriesSplit(n_splits=4, time_col="timestamp")
         prev_train_size = 0
         for train_idx, val_idx in splitter.split(df):
             assert len(train_idx) >= prev_train_size
@@ -140,23 +140,23 @@ class TestSplitsmithTimeSeriesSplit:
 
     def test_missing_time_col_raises(self):
         df = _simple_df()
-        splitter = SplitsmithTimeSeriesSplit(time_col="nonexistent")
+        splitter = SplitAuditTimeSeriesSplit(time_col="nonexistent")
         with pytest.raises(ValueError, match="not found"):
             list(splitter.split(df))
 
     def test_gap_parameter(self):
         df = _time_df()
-        splitter = SplitsmithTimeSeriesSplit(n_splits=3, time_col="timestamp", gap=5)
+        splitter = SplitAuditTimeSeriesSplit(n_splits=3, time_col="timestamp", gap=5)
         for train_idx, val_idx in splitter.split(df):
             train_max = df.iloc[train_idx]["timestamp"].max()
             val_min = df.iloc[val_idx]["timestamp"].min()
             assert train_max < val_min
 
 
-class TestSplitsmithGroupTimeSeriesSplit:
+class TestSplitAuditGroupTimeSeriesSplit:
     def test_yields_correct_folds(self):
         df = _group_time_df()
-        splitter = SplitsmithGroupTimeSeriesSplit(
+        splitter = SplitAuditGroupTimeSeriesSplit(
             n_splits=4, time_col="timestamp", groups_col="group_id"
         )
         folds = list(splitter.split(df))
@@ -164,7 +164,7 @@ class TestSplitsmithGroupTimeSeriesSplit:
 
     def test_groups_exclusive_across_folds(self):
         df = _group_time_df()
-        splitter = SplitsmithGroupTimeSeriesSplit(
+        splitter = SplitAuditGroupTimeSeriesSplit(
             n_splits=3, time_col="timestamp", groups_col="group_id"
         )
         for train_idx, val_idx in splitter.split(df):
@@ -175,7 +175,7 @@ class TestSplitsmithGroupTimeSeriesSplit:
     def test_accepts_groups_argument(self):
         df = _group_time_df()
         groups = df["group_id"].values
-        splitter = SplitsmithGroupTimeSeriesSplit(
+        splitter = SplitAuditGroupTimeSeriesSplit(
             n_splits=3, time_col="timestamp", groups_col="nonexistent"
         )
         # should work because groups= argument is passed
@@ -184,7 +184,7 @@ class TestSplitsmithGroupTimeSeriesSplit:
 
     def test_missing_both_raises(self):
         df = _simple_df()
-        splitter = SplitsmithGroupTimeSeriesSplit(
+        splitter = SplitAuditGroupTimeSeriesSplit(
             n_splits=3, time_col="timestamp", groups_col="nonexistent"
         )
         with pytest.raises(ValueError):

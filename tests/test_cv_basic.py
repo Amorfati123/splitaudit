@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import CVResult, k_fold
+from splitaudit import CVResult, k_fold
 
 
 def _simple_df(n=100):

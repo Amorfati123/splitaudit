@@ -1,10 +1,10 @@
-"""Tests for splitsmith.report."""
+"""Tests for splitaudit.report."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import (
+from splitaudit import (
     split, audit, k_fold, audit_cv,
     report_to_html, audit_cv_to_html,
 )

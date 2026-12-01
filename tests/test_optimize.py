@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import optimize_split, audit, SplitResult
+from splitaudit import optimize_split, audit, SplitResult
 
 
 def _simple_df(n=200):
@@ -125,7 +125,7 @@ class TestOptimizeGrouped:
     def test_better_balance_than_random_group(self):
         """Optimizer should produce at least comparable class balance to naive."""
         df = _imbalanced_grouped_df()
-        from splitsmith import split
+        from splitaudit import split
         naive = split(df, target="target", strategy="group", groups="group_id")
         opt = optimize_split(df, target="target", groups="group_id",
                              weights={"class_balance": 5.0, "ratio": 1.0})

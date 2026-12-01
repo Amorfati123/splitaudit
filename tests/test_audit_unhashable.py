@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import SplitResult, audit
+from splitaudit import SplitResult, audit
 
 
 def _make_result(train, val, test):

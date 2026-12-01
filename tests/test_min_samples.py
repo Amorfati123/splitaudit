@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import split
+from splitaudit import split
 
 
 def _binary_df(n=100):

@@ -1,10 +1,10 @@
-"""Tests for splitsmith.audit()."""
+"""Tests for splitaudit.audit()."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import SplitResult, audit, split
+from splitaudit import SplitResult, audit, split
 
 
 def _make_result(train, val, test):
@@ -16,9 +16,7 @@ def _make_result(train, val, test):
     )
 
 
-# ---------------------------------------------------------------------------
 # 1. Input validation
-# ---------------------------------------------------------------------------
 
 class TestAuditValidation:
     def test_bad_df_type(self):
@@ -50,9 +48,7 @@ class TestAuditValidation:
             audit(df, sr, "target", time_col="nonexistent")
 
 
-# ---------------------------------------------------------------------------
 # 2. Overlap check
-# ---------------------------------------------------------------------------
 
 class TestOverlapCheck:
     def test_clean_split_no_overlap(self):
@@ -80,9 +76,7 @@ class TestOverlapCheck:
         assert len(errors) >= 2
 
 
-# ---------------------------------------------------------------------------
 # 3. Duplicate rows check
-# ---------------------------------------------------------------------------
 
 class TestDuplicateCheck:
     def test_no_duplicates(self):
@@ -111,9 +105,7 @@ class TestDuplicateCheck:
         assert len(warns) == 1
 
 
-# ---------------------------------------------------------------------------
 # 4. Group leakage check
-# ---------------------------------------------------------------------------
 
 class TestGroupLeakage:
     def test_clean_groups(self):
@@ -145,9 +137,7 @@ class TestGroupLeakage:
         assert len(errors) >= 2
 
 
-# ---------------------------------------------------------------------------
 # 5. Time leakage check
-# ---------------------------------------------------------------------------
 
 class TestTimeLeakage:
     def test_chronological_split(self):
@@ -188,9 +178,7 @@ class TestTimeLeakage:
         assert len(warns) == 1
 
 
-# ---------------------------------------------------------------------------
 # 6. Integration with split()
-# ---------------------------------------------------------------------------
 
 class TestAuditIntegration:
     def test_clean_split_ok(self):

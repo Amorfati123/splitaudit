@@ -1,11 +1,11 @@
-"""Constraint-aware split optimization for splitsmith.
+"""Constraint-aware split optimization for splitaudit.
 
 Treats train/val/test assignment as an optimization problem: find the
 allocation that minimizes a composite penalty across group exclusivity,
 temporal ordering, class balance, row ratios, and covariate drift.
 
-Uses greedy iterative refinement (swap-based local search) so we keep
-the zero-extra-dependency constraint (no scipy/cvxpy needed).
+The search is a greedy local search over single moves, which keeps the
+package free of solver dependencies.
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import split, audit
+from splitaudit import split, audit
 
 
 def _time_df(n=100):

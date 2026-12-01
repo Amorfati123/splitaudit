@@ -1,10 +1,10 @@
 """Similarity-aware leakage detection and splitting.
 
-Detects and prevents cross-split leakage in embedding space. While exact
-and near-duplicate checks catch identical or numerically close rows,
-similarity-aware checking catches semantically similar items: images of
-the same subject, audio from the same speaker, paraphrases of the same
-text. These are invisible to other tools but obvious in embedding space.
+Exact and near-duplicate checks only catch rows that are identical or
+numerically close. Items that describe the same thing in different ways
+(two images of one subject, two recordings of one speaker) can still sit
+close together in embedding space, so these checks work on an embedding
+matrix instead of the raw columns.
 """
 
 from __future__ import annotations

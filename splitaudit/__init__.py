@@ -15,9 +15,9 @@ from .diagnose import diagnose, DiagnosticReport
 from .export import split_to_json, report_to_json, cv_to_json, audit_cv_to_json
 from .report import report_to_html, audit_cv_to_html
 from .compat import (
-    SplitsmithKFold,
-    SplitsmithStratifiedKFold,
-    SplitsmithGroupKFold,
-    SplitsmithTimeSeriesSplit,
-    SplitsmithGroupTimeSeriesSplit,
+    SplitAuditKFold,
+    SplitAuditStratifiedKFold,
+    SplitAuditGroupKFold,
+    SplitAuditTimeSeriesSplit,
+    SplitAuditGroupTimeSeriesSplit,
 )

@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import diagnose, DiagnosticReport, SplitResult
-from splitsmith.score import LeakageScore
-from splitsmith.feasibility import FeasibilityReport
+from splitaudit import diagnose, DiagnosticReport, SplitResult
+from splitaudit.score import LeakageScore
+from splitaudit.feasibility import FeasibilityReport
 
 
 def _simple_df(n=100):
