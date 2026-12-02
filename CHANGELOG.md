@@ -16,7 +16,10 @@ include breaking changes.
   `SplitAuditTimeSeriesSplit` and `SplitAuditGroupTimeSeriesSplit`.
 - Reproducibility metadata key `splitsmith_version` is now `splitaudit_version`.
 - The version is now read from `splitaudit/_version.py` only.
-- Project metadata now uses an SPDX license string and lists Python 3.9 to 3.13.
+- Project metadata now uses an SPDX license string.
+- Requires Python 3.10 or newer. Python 3.9 reached end of life in October 2025
+  and is no longer available on GitHub's current Ubuntu runners. CI now covers
+  Python 3.10 to 3.14 on Linux and Windows.
 
 ### Added
 - `optimize_split()`: searches for a split that balances class balance, row

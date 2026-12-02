@@ -27,5 +27,5 @@ private vulnerability reporting on the repository's Security tab.
 
 ## Supported versions
 
-Fixes go into the latest release. The package supports Python 3.9 and newer and
+Fixes go into the latest release. The package supports Python 3.10 and newer and
 the numpy and pandas versions listed in `pyproject.toml`.

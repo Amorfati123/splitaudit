@@ -24,7 +24,7 @@ python -m pytest
 
 1. Create a branch from `main`, for example `fix/123-index-handling`.
 2. Write a test that fails without your change, then make it pass.
-3. Run the whole suite with `python -m pytest`. It should pass on Python 3.9
+3. Run the whole suite with `python -m pytest`. It should pass on Python 3.10
    and newer.
 4. Add a line under `[Unreleased]` in `CHANGELOG.md`.
 5. Open a pull request, describe what changed and why, and link the issue
