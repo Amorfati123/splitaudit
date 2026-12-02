@@ -1,4 +1,4 @@
-"""Reproducibility metadata for splitsmith results."""
+"""Reproducibility metadata for splitaudit results."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def build_metadata(
     parameter set used to produce the split or CV result.
     """
     return {
-        "splitsmith_version": __version__,
+        "splitaudit_version": __version__,
         "numpy_version": np.__version__,
         "pandas_version": pd.__version__,
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),

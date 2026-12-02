@@ -1,4 +1,4 @@
-"""Tests for splitsmith CLI (python -m splitsmith)."""
+"""Tests for splitaudit CLI (python -m splitaudit)."""
 
 import json
 import subprocess
@@ -37,7 +37,7 @@ def _write_grouped_csv(tmp_path, name="grouped.csv"):
 
 def _run(args):
     return subprocess.run(
-        [sys.executable, "-m", "splitsmith"] + args,
+        [sys.executable, "-m", "splitaudit"] + args,
         capture_output=True, text=True,
     )
 

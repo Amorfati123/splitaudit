@@ -22,7 +22,7 @@ from .cv import (
 
 
 def _ensure_dataframe(X, y=None, groups=None, target_name="target", groups_name="groups"):
-    """Convert X, y, groups into a DataFrame suitable for splitsmith internals."""
+    """Convert X, y, groups into a DataFrame suitable for splitaudit internals."""
     if isinstance(X, pd.DataFrame):
         df = X.copy()
     else:
@@ -39,7 +39,7 @@ def _ensure_dataframe(X, y=None, groups=None, target_name="target", groups_name=
     return df
 
 
-class SplitsmithKFold:
+class SplitAuditKFold:
     """K-fold CV compatible with sklearn's cross-validation API."""
 
     def __init__(self, n_splits: int = 5, seed: int = 42):
@@ -56,7 +56,7 @@ class SplitsmithKFold:
             yield fold.train_idx, fold.val_idx
 
 
-class SplitsmithStratifiedKFold:
+class SplitAuditStratifiedKFold:
     """Stratified k-fold CV compatible with sklearn's cross-validation API."""
 
     def __init__(self, n_splits: int = 5, seed: int = 42):
@@ -76,7 +76,7 @@ class SplitsmithStratifiedKFold:
             yield fold.train_idx, fold.val_idx
 
 
-class SplitsmithGroupKFold:
+class SplitAuditGroupKFold:
     """Group k-fold CV compatible with sklearn's cross-validation API."""
 
     def __init__(self, n_splits: int = 5, seed: int = 42):
@@ -97,7 +97,7 @@ class SplitsmithGroupKFold:
             yield fold.train_idx, fold.val_idx
 
 
-class SplitsmithTimeSeriesSplit:
+class SplitAuditTimeSeriesSplit:
     """Forward-chaining time series CV compatible with sklearn's API.
 
     Requires X to be a DataFrame with a time column, or X to already be
@@ -133,7 +133,7 @@ class SplitsmithTimeSeriesSplit:
             yield fold.train_idx, fold.val_idx
 
 
-class SplitsmithGroupTimeSeriesSplit:
+class SplitAuditGroupTimeSeriesSplit:
     """Grouped forward-chaining time series CV compatible with sklearn's API."""
 
     def __init__(

@@ -3,8 +3,8 @@
 import numpy as np
 import pandas as pd
 
-from splitsmith import split, k_fold
-from splitsmith._version import __version__
+from splitaudit import split, k_fold
+from splitaudit._version import __version__
 
 
 def _simple_df(n=50):
@@ -24,7 +24,7 @@ class TestSplitReproducibility:
         df = _simple_df()
         r = split(df, target="target")
         repro = r.metadata["reproducibility"]
-        assert repro["splitsmith_version"] == __version__
+        assert repro["splitaudit_version"] == __version__
         assert "numpy_version" in repro
         assert "pandas_version" in repro
 
@@ -84,7 +84,7 @@ class TestCVReproducibility:
         df = _simple_df()
         cv = k_fold(df, target="target", k=3)
         repro = cv.metadata["reproducibility"]
-        assert repro["splitsmith_version"] == __version__
+        assert repro["splitaudit_version"] == __version__
 
     def test_cv_has_params(self):
         df = _simple_df()

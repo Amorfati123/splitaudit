@@ -1,4 +1,4 @@
-"""Leakage scoring for splitsmith.
+"""Leakage scoring for splitaudit.
 
 Computes a composite 0-to-1 "split hygiene score" from audit findings,
 giving a more nuanced CI signal than binary pass/fail.

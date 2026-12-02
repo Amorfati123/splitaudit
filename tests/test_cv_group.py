@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import audit_cv, k_fold
+from splitaudit import audit_cv, k_fold
 
 
 def _grouped_df(n_groups=20, rows_per_group=5):

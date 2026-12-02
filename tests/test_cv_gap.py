@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import k_fold
-from splitsmith.audit import audit_cv
+from splitaudit import k_fold
+from splitaudit.audit import audit_cv
 
 
 def _time_df(n=100):

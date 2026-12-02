@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import split, repeated_split, k_fold, repeated_k_fold
+from splitaudit import split, repeated_split, k_fold, repeated_k_fold
 
 
 def _simple_df(n=200):

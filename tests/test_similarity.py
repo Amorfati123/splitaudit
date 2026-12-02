@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import SplitResult, audit
-from splitsmith.similarity import (
+from splitaudit import SplitResult, audit
+from splitaudit.similarity import (
     check_similarity_leakage,
     similarity_split,
     cosine_similarity_matrix,
@@ -146,8 +146,8 @@ class TestSimilaritySplit:
     def test_reduces_violations(self):
         """Similarity split should have fewer violations than random."""
         df, emb = self._df_and_embeddings()
-        from splitsmith import split as plain_split
-        from splitsmith.similarity import _count_cross_split_violations
+        from splitaudit import split as plain_split
+        from splitaudit.similarity import _count_cross_split_violations
 
         norms = np.linalg.norm(emb, axis=1, keepdims=True)
         norms = np.where(norms == 0, 1.0, norms)

@@ -1,8 +1,4 @@
-"""One-call diagnostic report card for splitsmith.
-
-Runs feasibility analysis, splits the data, audits the result, computes
-the leakage score, and returns a comprehensive structured report.
-"""
+"""Feasibility check, split, audit and score in one call."""
 
 from __future__ import annotations
 
@@ -63,10 +59,9 @@ def diagnose(
 ) -> DiagnosticReport:
     """Run a complete diagnostic: feasibility, split, audit, score.
 
-    This is the capstone function that ties every splitsmith capability
-    into a single call. Returns a DiagnosticReport with feasibility analysis,
-    the split result, a full audit report, a leakage score, and actionable
-    recommendations.
+    Checks the configuration is feasible, splits, audits the result and
+    scores it. Returns a DiagnosticReport with the feasibility report, the
+    split, the audit report, the leakage score and a list of suggested fixes.
 
     Parameters
     ----------

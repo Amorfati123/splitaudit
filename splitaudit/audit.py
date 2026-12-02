@@ -1,4 +1,4 @@
-"""Leakage auditing for splitsmith."""
+"""Leakage auditing for splitaudit."""
 
 from __future__ import annotations
 

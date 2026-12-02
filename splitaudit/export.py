@@ -1,4 +1,4 @@
-"""JSON export for splitsmith results."""
+"""JSON export for splitaudit results."""
 
 from __future__ import annotations
 

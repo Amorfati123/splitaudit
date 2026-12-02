@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import LeakageReport, audit_cv, audit_cv_summary, k_fold
+from splitaudit import LeakageReport, audit_cv, audit_cv_summary, k_fold
 
 
 def _simple_df(n=100):

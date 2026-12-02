@@ -1,4 +1,4 @@
-"""K-fold cross-validation for splitsmith."""
+"""K-fold cross-validation for splitaudit."""
 
 from __future__ import annotations
 

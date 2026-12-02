@@ -1,19 +1,16 @@
 ---
-name: Feature Request
-about: Suggest a new feature for splitsmith
-title: "[FEATURE] "
+name: Feature request
+about: Suggest a new check, strategy or improvement
+title: ""
 labels: enhancement
 assignees: ''
 ---
 
-**Problem**
-What problem does this feature solve?
+**The problem**
+What are you trying to do, and what gets in the way? A real use case helps a lot.
 
-**Proposed solution**
-Describe the feature you'd like.
+**What you would like**
+How you imagine it working, ideally with a short code example of the API.
 
-**Alternatives considered**
-Any alternative solutions or workarounds you've considered.
-
-**Additional context**
-Any relevant examples, references, or use cases.
+**Alternatives**
+Workarounds you use now, or other tools that do something similar.

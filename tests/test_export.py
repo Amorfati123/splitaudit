@@ -1,4 +1,4 @@
-"""Tests for splitsmith.export."""
+"""Tests for splitaudit.export."""
 
 import json
 import os
@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import (
+from splitaudit import (
     SplitResult, LeakageReport, CVResult,
     split, audit, k_fold, audit_cv,
     split_to_json, report_to_json, cv_to_json, audit_cv_to_json,

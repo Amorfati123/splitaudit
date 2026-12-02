@@ -1,4 +1,4 @@
-"""CLI entry point: python -m splitsmith."""
+"""CLI entry point: python -m splitaudit."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from .report import report_to_html, audit_cv_to_html
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="splitsmith",
+        prog="splitaudit",
         description="ML dataset splitting and leakage detection.",
     )
     sub = parser.add_subparsers(dest="command")
 
-    # --- audit subcommand ---
+    # audit subcommand
     p_audit = sub.add_parser("audit", help="Split data and audit for leakage")
     p_audit.add_argument("data", help="Path to CSV file")
     p_audit.add_argument("--target", required=True, help="Target column name")
@@ -33,7 +33,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--output", default=None, help="Save JSON report to path")
     p_audit.add_argument("--html", default=None, help="Save HTML report to path")
 
-    # --- audit-cv subcommand ---
+    # audit-cv subcommand
     p_cv = sub.add_parser("audit-cv", help="K-fold CV and audit each fold")
     p_cv.add_argument("data", help="Path to CSV file")
     p_cv.add_argument("--target", required=True, help="Target column name")

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import split, audit
+from splitaudit import split, audit
 
 
 def _group_time_df(n_groups=10, rows_per_group=5):

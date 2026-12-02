@@ -1,28 +1,34 @@
 ---
-name: Bug Report
-about: Report a bug in splitsmith
-title: "[BUG] "
+name: Bug report
+about: Something gives an error or a wrong result
+title: ""
 labels: bug
 assignees: ''
 ---
 
-**Describe the bug**
-A clear description of what the bug is.
+**What happened**
+A short description of the problem.
 
-**To reproduce**
+**Minimal example**
 ```python
-# Minimal code to reproduce the issue
+import numpy as np
+import pandas as pd
+import splitaudit
+
+# small made-up DataFrame that shows the problem
 ```
 
-**Expected behavior**
-What you expected to happen.
+**What you expected**
 
-**Actual behavior**
-What actually happened. Include the full traceback if applicable.
+**Traceback or output**
+```
+paste here
+```
 
-**Environment**
-- OS: [e.g., Windows 11, Ubuntu 24.04]
-- Python version: [e.g., 3.12.3]
-- splitsmith version: [e.g., 0.1.0]
-- pandas version: [e.g., 2.3.1]
-- numpy version: [e.g., 2.0.2]
+**Versions**
+Output of:
+`python -c "import splitaudit, numpy, pandas, sys; print(splitaudit.__version__, sys.version, numpy.__version__, pandas.__version__)"`
+
+- OS:
+
+Please do not paste real patient or other sensitive data.

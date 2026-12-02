@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith import split
+from splitaudit import split
 
 
 def test_deterministic_same_seed():

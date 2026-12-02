@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splitsmith.feasibility import check_feasibility, FeasibilityReport
+from splitaudit.feasibility import check_feasibility, FeasibilityReport
 
 
 def _simple_df(n=100):
