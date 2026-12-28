@@ -310,6 +310,13 @@ def _check_overlap(sr: SplitResult, report: LeakageReport) -> None:
         ))
 
 
+def _group_row_hash_positions(row_hashes: pd.Series) -> Dict[int, List[int]]:
+    hash_to_indices: Dict[int, List[int]] = {}
+    for pos, h in enumerate(row_hashes.to_numpy()):
+        hash_to_indices.setdefault(int(h), []).append(pos)
+    return hash_to_indices
+
+
 def _check_duplicates(
     df: pd.DataFrame, sr: SplitResult, report: LeakageReport,
     columns: Optional[List[str]] = None, unhashable_policy: str = "serialize",
@@ -323,9 +330,7 @@ def _check_duplicates(
         idx_to_split[idx] = "test"
 
     row_hashes = _hash_rows(df, columns=columns, unhashable_policy=unhashable_policy)
-    hash_to_indices: Dict[int, List[int]] = {}
-    for idx, h in row_hashes.items():
-        hash_to_indices.setdefault(int(h), []).append(int(idx))
+    hash_to_indices = _group_row_hash_positions(row_hashes)
 
     dup_groups = [indices for indices in hash_to_indices.values() if len(indices) > 1]
 
@@ -411,9 +416,7 @@ def _check_near_duplicates(
     original_numeric = df[numeric_cols]
 
     row_hashes = _hash_rows(sub_numeric, unhashable_policy="serialize")
-    hash_to_indices: Dict[int, List[int]] = {}
-    for idx, h in row_hashes.items():
-        hash_to_indices.setdefault(int(h), []).append(int(idx))
+    hash_to_indices = _group_row_hash_positions(row_hashes)
 
     near_dup_groups = [indices for indices in hash_to_indices.values() if len(indices) > 1]
 

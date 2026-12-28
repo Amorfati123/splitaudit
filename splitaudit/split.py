@@ -109,7 +109,8 @@ def _random_split(df, target, ratios, seed, stratify, min_samples_per_class):
         val_parts = []
         test_parts = []
 
-        for label, idxs in y.groupby(y, dropna=False).groups.items():
+        y_pos = y.reset_index(drop=True)
+        for label, idxs in y_pos.groupby(y_pos, dropna=False).groups.items():
             idxs = np.asarray(list(idxs), dtype=int)
             rng.shuffle(idxs)
 
