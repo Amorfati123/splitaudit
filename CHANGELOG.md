@@ -42,6 +42,10 @@ include breaking changes.
 - `min_samples_per_class` guard for stratified splits.
 - CHANGELOG, SUPPORT and GOVERNANCE files, issue and pull request templates.
 
+### Fixed
+- `diagnose()` now checks for time leakage on random and group splits when
+  `time_col` is supplied (#23).
+
 ### Removed
 - Empty `PROJECT_PLAN.md`.
 

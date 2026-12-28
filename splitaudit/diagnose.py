@@ -67,7 +67,8 @@ def diagnose(
     ----------
     df : DataFrame
     target : target column name
-    strategy, groups, time_col, ratios, seed, stratify, balance_by,
+    groups, time_col : passed to split() and audit() for every strategy
+    strategy, ratios, seed, stratify, balance_by,
         gap, embargo, min_samples_per_class : passed to split()
     check_drift, check_feature_leakage : passed to audit()
     near_duplicate_columns, near_duplicate_tolerance : passed to audit()
@@ -110,14 +111,9 @@ def diagnose(
     )
 
     # step 3: audit
-    groups_arg = groups
-    if groups is not None and strategy in ("group", "group_time"):
-        groups_arg = groups
-
     audit_report = audit(
         df, split_result, target,
-        groups=groups_arg,
-        time_col=time_col if strategy in ("time", "group_time") else None,
+        groups=groups, time_col=time_col,
         near_duplicate_columns=near_duplicate_columns,
         near_duplicate_tolerance=near_duplicate_tolerance,
         check_drift=check_drift,
