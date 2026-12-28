@@ -90,6 +90,21 @@ class TestDiagnoseStrategies:
         assert report.feasibility.feasible is True
         assert report.split_result is not None
 
+    @pytest.mark.parametrize("strategy, groups", [("random", None), ("group", "group_id")])
+    def test_time_leakage_with_non_temporal_split(self, strategy, groups):
+        df = _time_df()
+        df["group_id"] = np.arange(len(df)) % 10
+        report = diagnose(
+            df, "target", strategy=strategy, groups=groups,
+            time_col="timestamp", check_feature_leakage=False,
+        )
+
+        assert any(
+            f.id == "time_leakage" and f.severity == "error"
+            for f in report.audit_report.findings
+        )
+        assert report.leakage_score.components["time_leakage"] < 1.0
+
     def test_group_strategy_infeasible(self):
         df = pd.DataFrame({"group": ["A", "A", "B", "B"], "target": [0, 1, 0, 1]})
         report = diagnose(df, "target", strategy="group", groups="group")
