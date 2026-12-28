@@ -205,7 +205,8 @@ def _stratified_folds(df: pd.DataFrame, target: str, k: int, seed: int) -> List[
     rng = np.random.default_rng(seed)
     per_fold: List[List[np.ndarray]] = [[] for _ in range(k)]
 
-    grouped = df[target].groupby(df[target], dropna=False)
+    y_pos = df[target].reset_index(drop=True)
+    grouped = y_pos.groupby(y_pos, dropna=False)
     for label, label_idx in grouped.groups.items():
         class_indices = np.asarray(label_idx, dtype=int)
         if len(class_indices) < k:
