@@ -136,3 +136,42 @@ class TestDiagnoseRecommendations:
         df = _simple_df()
         report = diagnose(df, "target")
         assert len(report.recommendations) == len(set(report.recommendations))
+
+
+class TestDiagnoseAuditsGivenColumns:
+    """Columns passed to diagnose() are audited whatever the strategy (#23)."""
+
+    def _df(self, n=200):
+        rng = np.random.default_rng(0)
+        return pd.DataFrame({
+            "t": pd.date_range("2024-01-01", periods=n, freq="D"),
+            "pid": np.arange(n) % 20,
+            "x": rng.normal(size=n),
+            "y": rng.integers(0, 2, n),
+        })
+
+    @pytest.mark.parametrize("strategy, groups", [("random", None), ("group", "pid")])
+    def test_time_checked_for_non_time_strategies(self, strategy, groups):
+        d = diagnose(self._df(), "y", strategy=strategy, groups=groups,
+                     time_col="t", check_feature_leakage=False)
+        errors = [f for f in d.audit_report.findings
+                  if f.id == "time_leakage" and f.severity == "error"]
+        assert errors
+        assert d.leakage_score.components["time_leakage"] < 1.0
+        assert d.leakage_score.grade != "A"
+
+    def test_time_split_still_clean(self):
+        d = diagnose(self._df(), "y", strategy="time", time_col="t",
+                     check_feature_leakage=False)
+        assert not [f for f in d.audit_report.findings
+                    if f.id == "time_leakage" and f.severity == "error"]
+
+    def test_groups_checked_for_random_strategy(self):
+        d = diagnose(self._df(), "y", strategy="random", groups="pid",
+                     check_feature_leakage=False)
+        assert any(f.id == "group_leakage" and f.severity == "error"
+                   for f in d.audit_report.findings)
+
+    def test_no_time_check_without_time_col(self):
+        d = diagnose(self._df(), "y", strategy="random", check_feature_leakage=False)
+        assert not [f for f in d.audit_report.findings if f.id == "time_leakage"]
