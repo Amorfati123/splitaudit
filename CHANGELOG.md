@@ -55,6 +55,9 @@ include breaking changes.
 - `diagnose()` now audits for time leakage whenever `time_col` is given.
   Before, the time check only ran for the `time` and `group_time` strategies,
   so a random split of time-ordered data got a clean grade (#23).
+- HTML reports now escape finding text, evidence and the page title. Values
+  taken from the data, such as group names, were written into the page as
+  markup (#22).
 
 ## [0.3.0] - 2026-03-12
 
