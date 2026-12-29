@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Dict, List, Optional, Sequence, Union
+from itertools import product
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -170,7 +171,8 @@ def audit(
     duplicate_subset : columns to use for duplicate detection (overrides ignore_columns)
     unhashable_policy : "serialize" | "skip" | "error"
     near_duplicate_columns : columns to check for near-duplicate rows
-    near_duplicate_tolerance : absolute tolerance for near-duplicate numeric matching
+    near_duplicate_tolerance : largest difference, in each column's own units,
+        for two rows to count as near duplicates (0 means exact copies)
     check_drift : if True, report target prevalence and covariate drift
     drift_columns : specific columns to measure drift on (None = auto-select numeric)
     drift_threshold : max acceptable target prevalence shift before warning
@@ -375,14 +377,88 @@ def _check_duplicates(
         ))
 
 
+def _bucket_index(keys: np.ndarray) -> Dict[tuple, np.ndarray]:
+    """Map each distinct row of an integer key matrix to the rows that have it."""
+    if len(keys) == 0:
+        return {}
+    uniq, inverse = np.unique(keys, axis=0, return_inverse=True)
+    inverse = inverse.ravel()
+    order = np.argsort(inverse, kind="stable")
+    bounds = np.searchsorted(inverse[order], np.arange(len(uniq) + 1))
+    return {tuple(uniq[i].tolist()): order[bounds[i]:bounds[i + 1]]
+            for i in range(len(uniq))}
+
+
+def _closest_within(
+    query: np.ndarray, ref: np.ndarray, tolerance: float,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """For each query row, the closest ref row by largest absolute difference.
+
+    Returns (position in ref, distance) for every query row, with -1 and inf
+    where no ref row is within tolerance. Rows are bucketed on up to three
+    columns so only neighbouring buckets are compared, then every column is
+    checked exactly.
+    """
+    n_q = len(query)
+    best_pos = np.full(n_q, -1, dtype=np.int64)
+    best_dist = np.full(n_q, np.inf)
+    if n_q == 0 or len(ref) == 0:
+        return best_pos, best_dist
+
+    if tolerance == 0:
+        # exact match; adding 0.0 turns -0.0 into 0.0 so both hash the same
+        lookup: Dict[bytes, int] = {}
+        for i, row in enumerate(ref + 0.0):
+            lookup.setdefault(row.tobytes(), i)
+        for i, row in enumerate(query + 0.0):
+            j = lookup.get(row.tobytes())
+            if j is not None:
+                best_pos[i], best_dist[i] = j, 0.0
+        return best_pos, best_dist
+
+    # bucket on the columns with the most buckets, they split rows best
+    spread = np.ptp(np.vstack([query, ref]), axis=0) / tolerance
+    axes = np.argsort(spread)[::-1][:3]
+    ref_buckets = _bucket_index(np.floor(ref[:, axes] / tolerance).astype(np.int64))
+    query_buckets = _bucket_index(np.floor(query[:, axes] / tolerance).astype(np.int64))
+    offsets = list(product((-1, 0, 1), repeat=len(axes)))
+    limit = tolerance * (1 + 1e-9)
+
+    for key, q_rows in query_buckets.items():
+        cand = [ref_buckets[k] for k in
+                (tuple(a + b for a, b in zip(key, off)) for off in offsets)
+                if k in ref_buckets]
+        if not cand:
+            continue
+        cand = np.concatenate(cand)
+        # keep each block of the distance array to a few million numbers
+        step = max(1, 4_000_000 // max(1, len(cand) * query.shape[1]))
+        for start in range(0, len(q_rows), step):
+            rows = q_rows[start:start + step]
+            d = np.abs(query[rows][:, None, :] - ref[cand][None, :, :]).max(axis=2)
+            j = d.argmin(axis=1)
+            dist = d[np.arange(len(rows)), j]
+            hit = dist <= limit
+            best_pos[rows[hit]] = cand[j[hit]]
+            best_dist[rows[hit]] = dist[hit]
+    return best_pos, best_dist
+
+
 def _check_near_duplicates(
     df: pd.DataFrame, sr: SplitResult,
     columns: Sequence[str], tolerance: float, report: LeakageReport,
 ) -> None:
-    """Find rows that are nearly identical on given columns across splits."""
+    """Find validation and test rows that nearly copy a row in an earlier split.
+
+    Two rows match when every checked numeric column differs by at most
+    tolerance. Validation rows are compared with train, test rows with train
+    and validation. Rows with a missing value in a checked column are skipped.
+    """
     missing = [c for c in columns if c not in df.columns]
     if missing:
         raise ValueError(f"near_duplicate_columns not found in DataFrame: {missing}")
+    if tolerance < 0:
+        raise ValueError("near_duplicate_tolerance must be >= 0")
 
     sub = df[list(columns)]
     numeric_cols = sub.select_dtypes(include=[np.number]).columns.tolist()
@@ -395,74 +471,60 @@ def _check_near_duplicates(
         ))
         return
 
-    sub_numeric = sub[numeric_cols].copy()
+    values = sub[numeric_cols].to_numpy(dtype=float, na_value=np.nan)
+    complete = ~np.isnan(values).any(axis=1)
 
-    # Build rounded matrix for tolerance-based bucketing
-    if tolerance > 0:
-        for col in numeric_cols:
-            sub_numeric[col] = np.round(sub_numeric[col].values / tolerance) * tolerance
+    def usable(idx):
+        idx = np.asarray(idx, dtype=np.int64)
+        return idx[complete[idx]]
 
-    idx_to_split: Dict[int, str] = {}
-    for idx in sr.train_idx.tolist():
-        idx_to_split[idx] = "train"
-    for idx in sr.val_idx.tolist():
-        idx_to_split[idx] = "val"
-    for idx in sr.test_idx.tolist():
-        idx_to_split[idx] = "test"
+    train, val, test = usable(sr.train_idx), usable(sr.val_idx), usable(sr.test_idx)
+    n_skipped = int((~complete).sum())
 
-    train_set = set(sr.train_idx.tolist())
-    original_numeric = df[numeric_cols]
+    matches = []
+    pos, dist = _closest_within(values[val], values[train], tolerance)
+    for i in np.flatnonzero(pos >= 0):
+        matches.append(("val", int(val[i]), "train", int(train[pos[i]]), float(dist[i])))
 
-    row_hashes = _hash_rows(sub_numeric, unhashable_policy="serialize")
-    hash_to_indices: Dict[int, List[int]] = {}
-    for idx, h in row_hashes.items():
-        hash_to_indices.setdefault(int(h), []).append(int(idx))
+    pos_tr, dist_tr = _closest_within(values[test], values[train], tolerance)
+    pos_va, dist_va = _closest_within(values[test], values[val], tolerance)
+    for i in range(len(test)):
+        if pos_tr[i] < 0 and pos_va[i] < 0:
+            continue
+        if dist_tr[i] <= dist_va[i]:
+            matches.append(("test", int(test[i]), "train", int(train[pos_tr[i]]), float(dist_tr[i])))
+        else:
+            matches.append(("test", int(test[i]), "val", int(val[pos_va[i]]), float(dist_va[i])))
 
-    near_dup_groups = [indices for indices in hash_to_indices.values() if len(indices) > 1]
-
-    cross_split = []
-    for group_indices in near_dup_groups:
-        split_names = {idx_to_split[i] for i in group_indices if i in idx_to_split}
-        if len(split_names) > 1:
-            cross_split.append(group_indices)
-
-    if cross_split:
-        examples = []
-        for gi in cross_split[:_MAX_EVIDENCE_ROWS]:
-            # find a non-train index and its closest train index with distance
-            non_train = [i for i in gi if i not in train_set]
-            in_train = [i for i in gi if i in train_set]
-            if non_train and in_train:
-                nt_idx = non_train[0]
-                tr_idx = in_train[0]
-                nt_vals = original_numeric.iloc[nt_idx].values.astype(float)
-                tr_vals = original_numeric.iloc[tr_idx].values.astype(float)
-                dist = float(np.sqrt(np.sum((nt_vals - tr_vals) ** 2)))
-                examples.append({
-                    "index": nt_idx,
-                    "closest_train_index": tr_idx,
-                    "distance": round(dist, 6),
-                    "split": idx_to_split.get(nt_idx, "unknown"),
-                })
-            else:
-                examples.append({"indices": gi[:_MAX_EVIDENCE_ROWS]})
-
-        report.add(Finding(
-            id="near_duplicates", severity="warn",
-            title="Near-duplicate rows across splits",
-            details=(
-                f"{len(cross_split)} group(s) of near-duplicate rows "
-                f"(tolerance={tolerance}) span multiple splits."
-            ),
-            evidence={"count": len(cross_split), "tolerance": tolerance,
-                       "columns": list(columns), "examples": examples},
-        ))
-    else:
+    if not matches:
         report.add(Finding(
             id="near_duplicates", severity="info",
             title="No near-duplicate rows across splits",
-            details=f"No near-duplicates found (tolerance={tolerance}) on columns {list(columns)}.",
+            details=(f"No validation or test row is within {tolerance} of an earlier "
+                     f"split on every one of {numeric_cols}."),
+            evidence={"tolerance": tolerance, "columns": numeric_cols,
+                      "rows_skipped_missing": n_skipped},
         ))
+        return
+
+    by_pair: Dict[str, int] = {}
+    for split_name, _, match_split, _, _ in matches:
+        key = f"{split_name}-{match_split}"
+        by_pair[key] = by_pair.get(key, 0) + 1
+
+    closest = sorted(matches, key=lambda m: (m[4], m[1]))[:_MAX_EVIDENCE_ROWS]
+    examples = [{"index": i, "split": s, "match_index": j, "match_split": ms,
+                 "distance": round(d, 6)} for s, i, ms, j, d in closest]
+
+    report.add(Finding(
+        id="near_duplicates", severity="warn",
+        title="Near-duplicate rows across splits",
+        details=(f"{len(matches)} validation or test row(s) are within {tolerance} "
+                 f"of a row in an earlier split on every one of {numeric_cols}."),
+        evidence={"count": len(matches), "by_pair": by_pair, "tolerance": tolerance,
+                  "columns": numeric_cols, "metric": "max_abs_difference",
+                  "rows_skipped_missing": n_skipped, "examples": examples},
+    ))
 
 
 def _check_group_leakage(

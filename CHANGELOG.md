@@ -58,6 +58,15 @@ include breaking changes.
 - HTML reports now escape finding text, evidence and the page title. Values
   taken from the data, such as group names, were written into the page as
   markup (#22).
+- The near-duplicate check now finds every pair of rows within tolerance.
+  Before, values were rounded to a grid, so 1.04 and 1.06 at tolerance 0.1
+  landed in different cells and were missed, while rows far apart could share
+  a cell. Two rows now match when every checked column differs by at most
+  `near_duplicate_tolerance`. Test rows are also compared with validation rows,
+  rows with missing values are skipped, and a negative tolerance raises an
+  error. The finding's `count` is now the number of validation and test rows
+  with a match, and its evidence lists `examples` with `index`, `split`,
+  `match_index`, `match_split` and `distance` (#21).
 
 ## [0.3.0] - 2026-03-12
 
