@@ -45,6 +45,14 @@ include breaking changes.
 ### Removed
 - Empty `PROJECT_PLAN.md`.
 
+### Fixed
+- Splits, CV folds and audits now work on DataFrames whose index is not
+  0..n-1, for example after filtering rows. Before, stratified `split()`
+  raised an IndexError, stratified `k_fold()` returned row positions outside
+  the frame, and the duplicate and near-duplicate checks silently found
+  nothing. Every public entry point now works on row positions, and the
+  caller's DataFrame is left unchanged.
+
 ## [0.3.0] - 2026-03-12
 
 ### Added
