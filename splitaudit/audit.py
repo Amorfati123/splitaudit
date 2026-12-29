@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .types import CVResult, Finding, LeakageReport, SplitResult
+from ._utils import as_positional
 
 _MAX_EVIDENCE_ROWS = 5
 
@@ -178,6 +179,7 @@ def audit(
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    df = as_positional(df)
     if not isinstance(split_result, SplitResult):
         raise TypeError("split_result must be a SplitResult")
     if target not in df.columns:
@@ -239,6 +241,7 @@ def audit_cv(
     """Audit every fold of a CV result for leakage."""
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    df = as_positional(df)
     if not isinstance(cv_result, CVResult):
         raise TypeError("cv_result must be a CVResult")
     if target not in df.columns:

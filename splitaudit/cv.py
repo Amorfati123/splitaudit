@@ -9,6 +9,7 @@ import pandas as pd
 
 from .types import CVResult, FoldResult
 from ._meta import build_metadata
+from ._utils import as_positional
 
 
 _VALID_STRATEGIES = ("basic", "stratified", "group", "time", "group_time")
@@ -41,6 +42,7 @@ def k_fold(
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    df = as_positional(df)
     if target not in df.columns:
         raise ValueError(f"target column '{target}' not found in DataFrame")
     if not isinstance(k, int):

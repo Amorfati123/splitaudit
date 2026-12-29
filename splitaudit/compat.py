@@ -24,7 +24,8 @@ from .cv import (
 def _ensure_dataframe(X, y=None, groups=None, target_name="target", groups_name="groups"):
     """Convert X, y, groups into a DataFrame suitable for splitaudit internals."""
     if isinstance(X, pd.DataFrame):
-        df = X.copy()
+        # sklearn expects row positions back, so drop the caller's labels
+        df = X.reset_index(drop=True)
     else:
         df = pd.DataFrame(np.asarray(X))
 

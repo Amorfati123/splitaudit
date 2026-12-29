@@ -17,6 +17,7 @@ import pandas as pd
 
 from .types import SplitResult
 from ._meta import build_metadata
+from ._utils import as_positional
 
 
 def _class_balance_penalty(y: pd.Series, assignments: np.ndarray) -> float:
@@ -170,6 +171,7 @@ def optimize_split(
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    df = as_positional(df)
     if target not in df.columns:
         raise ValueError(f"target column '{target}' not found in DataFrame")
     if groups is not None and groups not in df.columns:

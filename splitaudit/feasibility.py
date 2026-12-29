@@ -12,6 +12,8 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import pandas as pd
 
+from ._utils import as_positional
+
 
 @dataclass
 class FeasibilityIssue:
@@ -68,6 +70,7 @@ def check_feasibility(
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    df = as_positional(df)
     if target not in df.columns:
         raise ValueError(f"target column '{target}' not found in DataFrame")
 

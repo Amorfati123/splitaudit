@@ -7,6 +7,7 @@ import pandas as pd
 
 from .types import SplitResult
 from ._meta import build_metadata
+from ._utils import as_positional
 
 
 def _validate_and_normalize_sizes(n: int, ratios) -> tuple[int, int, int]:
@@ -496,6 +497,7 @@ def split(
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    df = as_positional(df)
 
     if target not in df.columns:
         raise KeyError(f"target column '{target}' not found in dataframe")
