@@ -67,8 +67,10 @@ def diagnose(
     ----------
     df : DataFrame
     target : target column name
-    strategy, groups, time_col, ratios, seed, stratify, balance_by,
-        gap, embargo, min_samples_per_class : passed to split()
+    strategy, ratios, seed, stratify, balance_by, gap, embargo,
+        min_samples_per_class : passed to split()
+    groups, time_col : passed to split(), and always used by the audit, so
+        group and time leakage are checked even for a random split
     check_drift, check_feature_leakage : passed to audit()
     near_duplicate_columns, near_duplicate_tolerance : passed to audit()
     embeddings : optional embedding matrix for similarity leakage check
@@ -109,15 +111,12 @@ def diagnose(
         min_samples_per_class=min_samples_per_class,
     )
 
-    # step 3: audit
-    groups_arg = groups
-    if groups is not None and strategy in ("group", "group_time"):
-        groups_arg = groups
-
+    # step 3: audit with every column the user gave us, whatever the strategy,
+    # so a random split of time-ordered data still gets its time check
     audit_report = audit(
         df, split_result, target,
-        groups=groups_arg,
-        time_col=time_col if strategy in ("time", "group_time") else None,
+        groups=groups,
+        time_col=time_col,
         near_duplicate_columns=near_duplicate_columns,
         near_duplicate_tolerance=near_duplicate_tolerance,
         check_drift=check_drift,

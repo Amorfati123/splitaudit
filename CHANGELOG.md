@@ -52,6 +52,9 @@ include breaking changes.
   the frame, and the duplicate and near-duplicate checks silently found
   nothing. Every public entry point now works on row positions, and the
   caller's DataFrame is left unchanged.
+- `diagnose()` now audits for time leakage whenever `time_col` is given.
+  Before, the time check only ran for the `time` and `group_time` strategies,
+  so a random split of time-ordered data got a clean grade (#23).
 
 ## [0.3.0] - 2026-03-12
 
