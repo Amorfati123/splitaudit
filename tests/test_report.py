@@ -6,7 +6,7 @@ import pytest
 
 from splitaudit import (
     split, audit, k_fold, audit_cv,
-    report_to_html, audit_cv_to_html,
+    report_to_html, audit_cv_to_html, SplitResult,
 )
 
 
@@ -99,3 +99,33 @@ class TestAuditCvToHtml:
     def test_type_error(self):
         with pytest.raises(TypeError):
             audit_cv_to_html("not a list")
+
+
+class TestHtmlEscaping:
+    """Values from the data must not be rendered as markup (#22)."""
+
+    def _report(self):
+        df = pd.DataFrame({
+            "g": ["<script>alert(1)</script>", "<script>alert(1)</script>", "a&b", "c"],
+            "y": [0, 1, 0, 1],
+        })
+        sr = SplitResult(np.array([0]), np.array([1]), np.array([2, 3]))
+        return audit(df, sr, "y", groups="g")
+
+    def test_group_values_are_escaped(self):
+        out = report_to_html(self._report())
+        assert "<script>" not in out
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in out
+
+    def test_title_is_escaped(self):
+        out = report_to_html(self._report(), title="<b>my</b> report")
+        assert "<b>my</b>" not in out
+        assert "&lt;b&gt;my&lt;/b&gt; report" in out
+
+    def test_cv_report_is_escaped(self):
+        out = audit_cv_to_html([self._report()], title="<i>cv</i>")
+        assert "<script>" not in out and "<i>cv</i>" not in out
+
+    def test_plain_text_unchanged(self):
+        out = report_to_html(self._report())
+        assert "Group leakage" in out
