@@ -42,6 +42,10 @@ include breaking changes.
 - `min_samples_per_class` guard for stratified splits.
 - CHANGELOG, SUPPORT and GOVERNANCE files, issue and pull request templates.
 
+### Fixed
+- Near-duplicate checks now find rows on opposite sides of a rounding
+  boundary and verify the Euclidean distance before reporting a match (#21).
+
 ### Removed
 - Empty `PROJECT_PLAN.md`.
 
