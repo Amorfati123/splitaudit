@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import product
+from math import dist
 from typing import Any, Dict, List, Optional, Sequence, Union
 
 import numpy as np
@@ -170,7 +172,7 @@ def audit(
     duplicate_subset : columns to use for duplicate detection (overrides ignore_columns)
     unhashable_policy : "serialize" | "skip" | "error"
     near_duplicate_columns : columns to check for near-duplicate rows
-    near_duplicate_tolerance : absolute tolerance for near-duplicate numeric matching
+    near_duplicate_tolerance : maximum Euclidean distance between numeric rows
     check_drift : if True, report target prevalence and covariate drift
     drift_columns : specific columns to measure drift on (None = auto-select numeric)
     drift_threshold : max acceptable target prevalence shift before warning
@@ -375,6 +377,77 @@ def _check_duplicates(
         ))
 
 
+def _near_duplicate_groups(
+    numeric: pd.DataFrame, splits: Dict[int, str], tolerance: float,
+) -> List[List[int]]:
+    """Group exact copies first, then connect nearby rows across bucket boundaries."""
+    exact: Dict[int, List[int]] = {}
+    for pos, h in enumerate(_hash_rows(numeric)):
+        if pos in splits:
+            exact.setdefault(int(h), []).append(pos)
+    groups = list(exact.values())
+    if tolerance <= 0 or len(groups) < 2:
+        return groups
+
+    # Use at most two axes for the index so wider tables still need at most
+    # nine bucket lookups per row. Check the actual distance on every axis.
+    rows = numeric.iloc[[g[0] for g in groups]].to_numpy(dtype=float, na_value=np.nan)
+    finite = np.flatnonzero(np.isfinite(rows).all(axis=1))
+    if not len(finite):
+        return groups
+    axes = np.argsort(np.ptp(rows[finite], axis=0))[-2:]
+    keys = np.floor(rows[:, axes] / tolerance).tolist()
+    buckets = {}
+    for i in finite:
+        buckets.setdefault(tuple(keys[i]), set()).add(i)
+
+    # Removing rows as we visit them keeps a group spanning several buckets
+    # from being reported more than once.
+    for i in finite:
+        if not groups[i]:
+            continue
+        buckets[tuple(keys[i])].remove(i)
+        pending = [i]
+        while pending:
+            current = pending.pop()
+            neighbours = [(x - 1, x, x + 1) for x in keys[current]]
+            for key in product(*neighbours):
+                bucket = buckets.get(key)
+                if not bucket:
+                    continue
+                matches = [j for j in bucket if dist(rows[current], rows[j]) <= tolerance]
+                for j in sorted(matches):
+                    bucket.remove(j)
+                    pending.append(j)
+                    groups[i].extend(groups[j])
+                    groups[j] = []
+    return [group for group in groups if len(group) > 1]
+
+
+def _near_duplicate_example(
+    group: List[int], splits: Dict[int, str], values: np.ndarray,
+) -> Dict[str, Any]:
+    """Pick a direct match, even if the group spans a chain of neighbours."""
+    reference = "train" if any(splits[i] == "train" for i in group) else "val"
+    left = [i for i in group if splits[i] == reference]
+    right = [i for i in group if splits[i] != reference]
+
+    # Each row joins the group via an earlier neighbour. The first row to
+    # cross the split therefore has a match on the side we started from.
+    i = right[0]
+    if group[0] == i:
+        i = min(right, key=lambda j: dist(values[left[0]], values[j]))
+    distance, nearest = min((dist(values[i], values[j]), j) for j in left)
+    if reference != "train":
+        return {"indices": sorted([i, nearest])}
+    return {
+        "index": i,
+        "closest_train_index": nearest,
+        "distance": round(distance, 6),
+        "split": splits[i],
+    }
+
+
 def _check_near_duplicates(
     df: pd.DataFrame, sr: SplitResult,
     columns: Sequence[str], tolerance: float, report: LeakageReport,
@@ -395,13 +468,7 @@ def _check_near_duplicates(
         ))
         return
 
-    sub_numeric = sub[numeric_cols].copy()
-
-    # Build rounded matrix for tolerance-based bucketing
-    if tolerance > 0:
-        for col in numeric_cols:
-            sub_numeric[col] = np.round(sub_numeric[col].values / tolerance) * tolerance
-
+    numeric = sub[numeric_cols]
     idx_to_split: Dict[int, str] = {}
     for idx in sr.train_idx.tolist():
         idx_to_split[idx] = "train"
@@ -410,42 +477,16 @@ def _check_near_duplicates(
     for idx in sr.test_idx.tolist():
         idx_to_split[idx] = "test"
 
-    train_set = set(sr.train_idx.tolist())
-    original_numeric = df[numeric_cols]
-
-    row_hashes = _hash_rows(sub_numeric, unhashable_policy="serialize")
-    hash_to_indices: Dict[int, List[int]] = {}
-    for idx, h in row_hashes.items():
-        hash_to_indices.setdefault(int(h), []).append(int(idx))
-
-    near_dup_groups = [indices for indices in hash_to_indices.values() if len(indices) > 1]
-
-    cross_split = []
-    for group_indices in near_dup_groups:
-        split_names = {idx_to_split[i] for i in group_indices if i in idx_to_split}
-        if len(split_names) > 1:
-            cross_split.append(group_indices)
-
+    cross_split = [
+        group for group in _near_duplicate_groups(numeric, idx_to_split, tolerance)
+        if len({idx_to_split[i] for i in group}) > 1
+    ]
     if cross_split:
-        examples = []
-        for gi in cross_split[:_MAX_EVIDENCE_ROWS]:
-            # find a non-train index and its closest train index with distance
-            non_train = [i for i in gi if i not in train_set]
-            in_train = [i for i in gi if i in train_set]
-            if non_train and in_train:
-                nt_idx = non_train[0]
-                tr_idx = in_train[0]
-                nt_vals = original_numeric.iloc[nt_idx].values.astype(float)
-                tr_vals = original_numeric.iloc[tr_idx].values.astype(float)
-                dist = float(np.sqrt(np.sum((nt_vals - tr_vals) ** 2)))
-                examples.append({
-                    "index": nt_idx,
-                    "closest_train_index": tr_idx,
-                    "distance": round(dist, 6),
-                    "split": idx_to_split.get(nt_idx, "unknown"),
-                })
-            else:
-                examples.append({"indices": gi[:_MAX_EVIDENCE_ROWS]})
+        values = numeric.to_numpy(dtype=float, na_value=np.nan)
+        examples = [
+            _near_duplicate_example(group, idx_to_split, values)
+            for group in cross_split[:_MAX_EVIDENCE_ROWS]
+        ]
 
         report.add(Finding(
             id="near_duplicates", severity="warn",

@@ -49,6 +49,66 @@ class TestNearDuplicates:
         warns = [f for f in report.findings if f.id == "near_duplicates" and f.severity == "warn"]
         assert len(warns) == 1
 
+    def test_across_rounding_boundary(self):
+        df = pd.DataFrame({
+            "f1": [1.04, 5.0, 1.06, 9.0, 13.0, 17.0],
+            "target": [0, 1] * 3,
+        })
+        report = audit(
+            df, _make_result([0, 1], [2, 3], [4, 5]), "target",
+            near_duplicate_columns=["f1"], near_duplicate_tolerance=0.1,
+        )
+        finding = next(f for f in report.findings if f.id == "near_duplicates")
+        assert finding.severity == "warn"
+        assert finding.evidence["count"] == 1
+        assert finding.evidence["examples"] == [
+            {"index": 2, "closest_train_index": 0, "distance": 0.02, "split": "val"}
+        ]
+
+    @pytest.mark.parametrize("x, y", [(0.11, 0.0), (0.08, 0.08)])
+    def test_candidate_outside_tolerance(self, x, y):
+        df = pd.DataFrame({
+            "f1": [-0.04, 5.0, x - 0.04, 9.0, 13.0, 17.0],
+            "f2": [-0.04, 5.0, y - 0.04, 9.0, 13.0, 17.0],
+            "target": [0, 1] * 3,
+        })
+        report = audit(
+            df, _make_result([0, 1], [2, 3], [4, 5]), "target",
+            near_duplicate_columns=["f1", "f2"], near_duplicate_tolerance=0.1,
+        )
+        finding = next(f for f in report.findings if f.id == "near_duplicates")
+        assert finding.severity == "info"
+
+    def test_multicolumn_boundary_uses_positions_and_closest_train_row(self):
+        df = pd.DataFrame({
+            "f1": [-0.11, -0.06, -0.04, 9.0, 13.0, 17.0],
+            "f2": [0.03, 0.04, 0.06, 9.0, 13.0, 17.0],
+            "target": [0, 1] * 3,
+        }, index=range(10, 16))
+        report = audit(
+            df, _make_result([0, 1], [2, 3], [4, 5]), "target",
+            near_duplicate_columns=["f1", "f2"], near_duplicate_tolerance=0.1,
+        )
+        finding = next(f for f in report.findings if f.id == "near_duplicates")
+        assert finding.evidence["count"] == 1
+        assert finding.evidence["examples"] == [
+            {"index": 2, "closest_train_index": 1, "distance": 0.028284, "split": "val"}
+        ]
+
+    def test_validation_and_test_at_tolerance(self):
+        df = pd.DataFrame({
+            "f1": [5.0, 5.04, -0.25, -0.125, 0.0, 17.0],
+            "target": [0, 1] * 3,
+        })
+        report = audit(
+            df, _make_result([0, 1], [2, 3], [4, 5]), "target",
+            near_duplicate_columns=["f1"], near_duplicate_tolerance=0.125,
+        )
+        finding = next(f for f in report.findings if f.id == "near_duplicates")
+        assert finding.evidence["count"] == 1
+        # Position 2 is connected via 3 but is too far from 4.
+        assert finding.evidence["examples"] == [{"indices": [3, 4]}]
+
     def test_beyond_tolerance_clean(self):
         """Rows far apart should not be flagged."""
         df = pd.DataFrame({
